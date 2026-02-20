@@ -254,6 +254,55 @@ class TestInputValidation:
             content_type='application/json')
         assert r.status_code in (400, 422)
 
+    def test_create_dns_provider_requires_name(self, auth_client):
+        """POST /dns-providers without name → 400"""
+        r = auth_client.post('/api/v2/dns-providers',
+            data=json.dumps({'provider_type': 'manual'}),
+            content_type='application/json')
+        assert r.status_code == 400
+
+    def test_create_dns_provider_requires_provider_type(self, auth_client):
+        """POST /dns-providers without provider_type → 400"""
+        r = auth_client.post('/api/v2/dns-providers',
+            data=json.dumps({'name': 'Test'}),
+            content_type='application/json')
+        assert r.status_code == 400
+
+    def test_create_dns_provider_with_dict_credentials(self, auth_client):
+        """POST /dns-providers with credentials as dict → 201"""
+        r = auth_client.post('/api/v2/dns-providers',
+            data=json.dumps({
+                'name': 'Test Manual',
+                'provider_type': 'manual',
+                'credentials': {}
+            }),
+            content_type='application/json')
+        assert r.status_code == 201
+
+    def test_create_dns_provider_with_string_credentials(self, auth_client):
+        """POST /dns-providers with credentials as JSON string → 201 (defensive parsing)"""
+        r = auth_client.post('/api/v2/dns-providers',
+            data=json.dumps({
+                'name': 'Test Manual String',
+                'provider_type': 'manual',
+                'credentials': json.dumps({})
+            }),
+            content_type='application/json')
+        assert r.status_code == 201
+
+    def test_create_dns_provider_missing_required_credential(self, auth_client):
+        """POST /dns-providers with missing required credential → 400"""
+        r = auth_client.post('/api/v2/dns-providers',
+            data=json.dumps({
+                'name': 'Test Route53',
+                'provider_type': 'route53',
+                'credentials': {'aws_access_key_id': 'test'}
+            }),
+            content_type='application/json')
+        assert r.status_code == 400
+        data = json.loads(r.data)
+        assert 'missing' in str(data).lower() or 'required' in str(data).lower()
+
 
 # ============================================================
 # Response Structure — With auth  
