@@ -46,6 +46,8 @@ def create_dns_provider():
     name = data.get('name')
     provider_type = data.get('provider_type')
     credentials = data.get('credentials', {})
+    if isinstance(credentials, str):
+        credentials = json.loads(credentials) if credentials else {}
     zones = data.get('zones', [])
     is_default = data.get('is_default', False)
     
@@ -95,7 +97,7 @@ def create_dns_provider():
     return success_response(
         data=provider.to_dict(),
         message='DNS provider created',
-        status_code=201
+        status=201
     )
 
 
